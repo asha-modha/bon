@@ -124,7 +124,7 @@ Show the full picture — outcomes with progress and their actions — **as text
 
 Run `bon list`, capture to a temp file, Read and output:
 ```bash
-OUT=$(mktemp /tmp/bon-hierarchy-XXXXXX.txt); bon list > "$OUT"; echo "$OUT"
+OUT=$(mktemp "${TMPDIR:-/tmp}/bon-hierarchy.XXXXXX"); bon list > "$OUT"; echo "$OUT"
 ```
 
 Read the path it echoes. The path must be unique per session: a fixed
@@ -133,6 +133,18 @@ Read the path it echoes. The path must be unique per session: a fixed
 the second session was one unnoticed glance from presenting a different repo's
 board as its own (bon-potipe). Wrong-board orientation fails silently, so the
 collision-proof path is the whole guard.
+
+**The X's must stay trailing — that is why there is no `.txt`.** BSD mktemp
+(macOS) substitutes a run of X's only at the very end of the template. With a
+suffix after them it substitutes nothing, creates the file at the *literal*
+path, and exits 0 — so the guard above silently becomes the fixed shared path
+it exists to prevent. Then it compounds: that literal file persists, and every
+later `mktemp` with the same template exits 1 and returns an empty string, so
+`bon list > ""` fails and the next Claude is handed a blank path mid-
+orientation. GNU mktemp accepts the suffix, so this breaks on macOS only —
+invisible to anyone testing on Linux, which is how it shipped inert through the
+bon-potipe sweep (bon-judegi). `TMPDIR` is per-user on macOS, so it makes the
+path collision-proof by construction as well as by randomness.
 
 ### 4. Toolmaking Compass
 
